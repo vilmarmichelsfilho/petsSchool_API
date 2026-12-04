@@ -7,7 +7,7 @@ from mysql.connector import Error as MySQLError
 
 from database import executar_sql
 
-app = FastAPI(title="API de produtos — Aula 1")
+app = FastAPI(title="API de petsSchool — Aula 1")
 
 
 @app.exception_handler(MySQLError)
@@ -19,50 +19,66 @@ def erro_de_banco(request: Request, exc: MySQLError):
     )
 
 
-def representar_produto(produto):
+def representar_tutores(tutor):
     return {
-        "id": produto["id"],
-        "nome": produto["nome"],
-        "categoria": produto["categoria"],
-        "preco": format(produto["preco"], ".2f"),
+        "id": tutor["id"],
+        "nome": tutor["nome"],
+        "telefone": tutor["telefone"],
+        "email": tutor["email"],
+        "dataNascimento": tutor["dataNascimento"],
     }
 
-@app.get("/produtos")
-def listar_produtos():
-    sql = "SELECT id, nome, categoria, preco FROM produtos"
-    produtos = executar_sql(sql)
+@app.get("/tutores")
+def listar_tutores():
+    sql = "SELECT id, nome, telefone, email, dataNascimento FROM tutores"
+    tutores = executar_sql(sql)
 
     return {
-        "dados": [representar_produto(produto) for produto in produtos],
+        "dados": [representar_tutores(tutor) for tutor in tutores],
         "didatica": {"sql": sql, "parametros": []},
     }
 
-@app.get("/produtos/{produto_id}")
-def consultar_produto(produto_id: int = Path(gt=0)):
-    sql = "SELECT * FROM produtos WHERE id = %s"
-    parametros = (produto_id,)
-    produtos = executar_sql(sql, parametros)
+@app.get("/tutores/{id}")
+def consultar_tutor(id: int = Path(gt=0)):
+    sql = "SELECT id, nome, telefone, email, dataNascimento FROM tutores WHERE id = %s"
+    parametros = (id,)
+    tutores = executar_sql(sql, parametros)
 
-    if not produtos:
-        raise HTTPException(status_code=404, detail="Produto não encontrado.")
+    if not tutores:
+        raise HTTPException(status_code=404, detail="Tutor não encontrado")
 
     return {
-        "dados": representar_produto(produtos[0]),
-        "didatica": {"sql": sql, "parametros": parametros}
+        "dados": representar_tutores(tutores[0]),
+        "didatica": {"sql": sql, "parametros": list(parametros)},
     }
 
-@app.get("/produtos_categoria")
-def listar_porodutos_por_categoria(categoria: str | None = Query(default=None, min_length=1, max_length=50),):
-    sql = "SELECT * FROM produtos"
-    parametros = ()
 
-    if categoria is not None:
-        sql += " WHERE categoria = %s"
-        parametros = (categoria,)
+def representar_pets(pet):
+    return {
+        "id": pet["id"],
+        "nome": pet["nome"],
+        "especie": pet["especie"],
+    }
 
-    produtos = executar_sql(sql, parametros)
+@app.get("/pets")
+def listar_pets():
+    sql = "SELECT id, nome, especie FROM pets"
+    pets = executar_sql(sql)
 
     return {
-        "dados": [representar_produto(produto) for produto in produtos],
+        "dados": [representar_pets(pet) for pet in pets],
+        "didatica": {"sql": sql, "parametros": []},
+    }
+@app.get("/pets/{id}")
+def consultar_pet(id: int = Path(gt=0)):
+    sql = "SELECT id, nome, especie FROM pets WHERE id = %s"
+    parametros = (id,)
+    pets = executar_sql(sql, parametros)
+
+    if not pets:
+        raise HTTPException(status_code=404, detail="Pet não encontrado")
+
+    return {
+        "dados": representar_pets(pets[0]),
         "didatica": {"sql": sql, "parametros": list(parametros)},
     }
