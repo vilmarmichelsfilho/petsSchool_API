@@ -1,7 +1,6 @@
 import logging
-from pydoc import text
 
-from fastapi import FastAPI, HTTPException, Path, Query, Request, Response
+from fastapi import FastAPI, HTTPException, Path, Request
 from fastapi.responses import JSONResponse
 from mysql.connector import Error as MySQLError
 
@@ -17,7 +16,6 @@ def erro_de_banco(request: Request, exc: MySQLError):
         status_code=500,
         content={"detail": "Não foi possível acessar o banco de dados."},
     )
-
 
 def representar_tutores(tutor):
     return {
@@ -52,6 +50,21 @@ def consultar_tutor(id: int = Path(gt=0)):
         "didatica": {"sql": sql, "parametros": list(parametros)},
     }
 
+@app.post("/tutores")
+def cadastrar_tutor(nome: str, telefone: str, email: str, dataNascimento: str):
+    sql = """
+        INSERT INTO tutores (nome, telefone, email, dataNascimento)
+        VALUES (%s, %s, %s, %s)
+    """
+
+    executar_sql(sql, (
+        nome,
+        telefone,
+        email,
+        dataNascimento
+    ))
+
+    return {"mensagem": "Tutor cadastrado com sucesso!"}
 
 def representar_pets(pet):
     return {
@@ -59,6 +72,16 @@ def representar_pets(pet):
         "nome": pet["nome"],
         "especie": pet["especie"],
     }
+
+@app.post("/pets")
+def cadastrar_pet(nome: str, especie: str, tutorId: int):
+    sql = """
+        INSERT INTO pets (nome, especie, tutorId)
+        VALUES (%s, %s, %s)
+    """
+
+    executar_sql(sql, (nome, especie, tutorId))
+    return {"mensagem": "Pet cadastrado com sucesso!"}
 
 @app.get("/pets")
 def listar_pets():

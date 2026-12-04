@@ -21,7 +21,11 @@ def executar_sql(sql, parametros=()):
     try:
         cursor = conexao.cursor(dictionary=True)
         cursor.execute(sql, parametros)
-        return cursor.fetchall()
+        
+        if cursor.with_rows:
+            return cursor.fetchall()
+
+        conexao.commit()
 
     finally:
         if cursor is not None:
